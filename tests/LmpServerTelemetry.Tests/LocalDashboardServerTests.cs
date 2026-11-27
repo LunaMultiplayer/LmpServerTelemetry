@@ -75,7 +75,9 @@ namespace LmpServerTelemetry.Tests
 
             using var response = await Http.SendAsync(request);
 
-            Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+            // Windows reaches the plugin's own check (403); Linux rejects the unknown host first (404).
+            CollectionAssert.Contains(new[] { HttpStatusCode.Forbidden, HttpStatusCode.NotFound }, response.StatusCode);
+            StringAssert.DoesNotMatch(await response.Content.ReadAsStringAsync(), new System.Text.RegularExpressions.Regex("capturedAt"));
         }
 
         [TestMethod]
