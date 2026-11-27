@@ -17,6 +17,12 @@ namespace LmpServerTelemetry
         public const string LocalDashboardPortVariable = "LMP_TELEMETRY_LOCAL_PORT";
 
         /// <summary>
+        ///     Port used when LMP_TELEMETRY_LOCAL_PORT is unset or blank.
+        ///     Matches the default data endpoint in lmp-local-dashboard.html.
+        /// </summary>
+        public const int DefaultLocalDashboardPort = 9464;
+
+        /// <summary>
         ///     Every variable the plugin or the OpenTelemetry SDK reads for it.
         ///     Only these may be set from the settings file.
         /// </summary>
@@ -58,8 +64,8 @@ namespace LmpServerTelemetry
         public bool IncludePlayerNames { get; }
 
         /// <summary>
-        ///     Loopback port for the local dashboard, or null when it is disabled or the value is not a usable port.
-        ///     Only 127.0.0.1 is served, so this never listens on the network.
+        ///     Loopback port for the local dashboard: the default when unset, null when disabled with "0" or "off"
+        ///     or when the value is not a usable port. Only 127.0.0.1 is served, so this never listens on the network.
         /// </summary>
         public int? LocalDashboardPort { get; }
 
@@ -73,7 +79,7 @@ namespace LmpServerTelemetry
             OtlpEndpoint = string.IsNullOrWhiteSpace(otlpEndpoint) ? null : otlpEndpoint.Trim();
             IncludePlayerNames = includePlayerNames;
             LocalDashboardPort = ParsePort(localDashboardPort);
-            LocalDashboardPortInvalid = !string.IsNullOrWhiteSpace(localDashboardPort) && LocalDashboardPort == null;
+            LocalDashboardPortInvalid = LocalDashboardPort == null && !IsDashboardDisabled(localDashboardPort);
         }
 
         public static TelemetryOptions FromEnvironment()
@@ -95,10 +101,16 @@ namespace LmpServerTelemetry
                    || value?.Trim() == "1";
         }
 
+        private static bool IsDashboardDisabled(string? value)
+        {
+            var trimmed = value?.Trim();
+            return trimmed == "0" || string.Equals(trimmed, "off", StringComparison.OrdinalIgnoreCase);
+        }
+
         private static int? ParsePort(string? value)
         {
             if (string.IsNullOrWhiteSpace(value))
-                return null;
+                return DefaultLocalDashboardPort;
 
             return int.TryParse(value.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var port)
                    && port >= 1024 && port <= 65535

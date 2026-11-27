@@ -48,7 +48,7 @@ Settings are read once, when the server starts. Each one can come from an enviro
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | Optional. The plugin always uses HTTP/protobuf, so only `http/protobuf` makes sense here. |
 | `OTEL_METRIC_EXPORT_INTERVAL` | Milliseconds between metric exports. The OpenTelemetry default is 60000. |
 | `LMP_TELEMETRY_PLAYER_NAMES` | Set to `true` or `1` to add player names to session spans. Off by default because player names are personal data. |
-| `LMP_TELEMETRY_LOCAL_PORT` | Optional. A port from 1024 to 65535 for the [local dashboard](#local-dashboard). Off when unset. |
+| `LMP_TELEMETRY_LOCAL_PORT` | Optional. A port from 1024 to 65535 for the [local dashboard](#local-dashboard). Defaults to 9464 when unset. Set to `off` to disable it. |
 
 Leave `OTEL_SERVICE_NAME` unset: the plugin sets the service name to `LunaMultiplayer.Server`, and the dashboard and alert rules filter on it.
 
@@ -220,7 +220,7 @@ The tests check that every metric used by these two files and by the local dashb
 
 For a view that doesn't use Grafana Cloud, the plugin can serve its current values on the computer the server runs on. The page is a single HTML file with the same four rows as the Grafana dashboard.
 
-1. Set the port and start the server from the same window, for example `$env:LMP_TELEMETRY_LOCAL_PORT = "9464"`. The console then shows `Local dashboard data at http://127.0.0.1:9464/api/metrics`.
+1. Start the server. The console shows `Local dashboard data at http://127.0.0.1:9464/api/metrics`. To use another port, set `LMP_TELEMETRY_LOCAL_PORT` first, for example `$env:LMP_TELEMETRY_LOCAL_PORT = "9500"`.
 2. Open `lmp-local-dashboard.html` (in the `publish` folder or in `local-dashboard`) in a browser on that computer. It needs no internet connection and no separate server.
 3. If you used a different port, change the **Data endpoint** field at the top of the page. The browser remembers it.
 
@@ -233,7 +233,7 @@ The endpoint is for this computer only:
 - It sends a CORS header only to a page opened from disk. Other websites get no access.
 - Other programs on the same computer can still read it. The data has no tokens, but it includes player counts and versions, so don't share it.
 
-It is off unless the port is set, and it does not work from a remote host such as Styx Networks.
+It is on by default at port 9464. Set `LMP_TELEMETRY_LOCAL_PORT=off` to turn it off. If the port is already in use, the plugin logs a warning and runs without it. It does not work from a remote host such as Styx Networks.
 
 ## Build
 

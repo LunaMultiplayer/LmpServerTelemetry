@@ -88,9 +88,22 @@ namespace LmpServerTelemetry.Tests
         }
 
         [TestMethod]
-        public void LocalDashboard_IsDisabledWhenThePortIsNotSet()
+        public void LocalDashboard_UsesTheDefaultPortWhenThePortIsNotSet()
         {
             var options = FromVariables();
+
+            Assert.AreEqual(TelemetryOptions.DefaultLocalDashboardPort, options.LocalDashboardPort);
+            Assert.AreEqual(9464, options.LocalDashboardPort);
+            Assert.IsFalse(options.LocalDashboardPortInvalid);
+        }
+
+        [TestMethod]
+        [DataRow("0")]
+        [DataRow("off")]
+        [DataRow(" OFF ")]
+        public void LocalDashboard_CanBeTurnedOffWithoutAWarning(string value)
+        {
+            var options = FromVariables((TelemetryOptions.LocalDashboardPortVariable, value));
 
             Assert.IsNull(options.LocalDashboardPort);
             Assert.IsFalse(options.LocalDashboardPortInvalid);
@@ -110,7 +123,6 @@ namespace LmpServerTelemetry.Tests
         }
 
         [TestMethod]
-        [DataRow("0")]
         [DataRow("80")]
         [DataRow("1023")]
         [DataRow("65536")]
@@ -130,7 +142,7 @@ namespace LmpServerTelemetry.Tests
         {
             var options = FromVariables((TelemetryOptions.LocalDashboardPortVariable, "   "));
 
-            Assert.IsNull(options.LocalDashboardPort);
+            Assert.AreEqual(TelemetryOptions.DefaultLocalDashboardPort, options.LocalDashboardPort);
             Assert.IsFalse(options.LocalDashboardPortInvalid);
         }
 

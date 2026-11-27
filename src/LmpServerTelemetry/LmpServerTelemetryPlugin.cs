@@ -87,7 +87,7 @@ namespace LmpServerTelemetry
                 _log.Info($"Exporting metrics and traces to {_options.SafeOtlpEndpoint}.");
 
             if (_options.LocalDashboardPortInvalid)
-                _log.Warning($"{TelemetryOptions.LocalDashboardPortVariable} must be a port from 1024 to 65535. The local dashboard is disabled.");
+                _log.Warning($"{TelemetryOptions.LocalDashboardPortVariable} must be a port from 1024 to 65535, or 'off'. The local dashboard is disabled.");
 
             _log.Info(_options.IncludePlayerNames
                 ? "Player names are included in traces."
