@@ -21,6 +21,8 @@ namespace LmpServerTelemetry
         private readonly ITelemetryLog _log = new ServerTelemetryLog();
         private readonly SettingsLoadResult _settingsLoad;
         private TelemetryExporter? _exporter;
+        private LocalSnapshotExporter? _localSnapshot;
+        private LocalDashboardServer? _dashboard;
 
         public LmpServerTelemetryPlugin()
         {
@@ -43,7 +45,8 @@ namespace LmpServerTelemetry
 
             try
             {
-                _exporter = new TelemetryExporter(serverName);
+                _localSnapshot = _options.LocalDashboardPort.HasValue ? new LocalSnapshotExporter() : null;
+                _exporter = new TelemetryExporter(serverName, _localSnapshot);
             }
             catch (Exception e)
             {
@@ -52,7 +55,28 @@ namespace LmpServerTelemetry
             }
 
             LogStartup();
+            StartLocalDashboard();
             _tracing.RecordServerStart(serverName);
+        }
+
+        private void StartLocalDashboard()
+        {
+            if (_localSnapshot == null || !_options.LocalDashboardPort.HasValue)
+                return;
+
+            var port = _options.LocalDashboardPort.Value;
+            try
+            {
+                _dashboard = new LocalDashboardServer(_localSnapshot, port, _log);
+                _dashboard.Start();
+                _log.Info($"Local dashboard data at http://127.0.0.1:{port}/api/metrics. Open lmp-local-dashboard.html to view it.");
+            }
+            catch (Exception e)
+            {
+                _dashboard?.Dispose();
+                _dashboard = null;
+                _log.Warning($"Local dashboard is disabled: {e.Message}");
+            }
         }
 
         private void LogStartup()
@@ -62,6 +86,9 @@ namespace LmpServerTelemetry
             else
                 _log.Info($"Exporting metrics and traces to {_options.SafeOtlpEndpoint}.");
 
+            if (_options.LocalDashboardPortInvalid)
+                _log.Warning($"{TelemetryOptions.LocalDashboardPortVariable} must be a port from 1024 to 65535. The local dashboard is disabled.");
+
             _log.Info(_options.IncludePlayerNames
                 ? "Player names are included in traces."
                 : $"Player names are not included in traces (set {TelemetryOptions.IncludePlayerNamesVariable}=true to enable).");
@@ -70,8 +97,11 @@ namespace LmpServerTelemetry
         public override void OnServerStop()
         {
             _tracing.EndAllSessions();
+            _dashboard?.Dispose();
+            _dashboard = null;
             _exporter?.Dispose();
             _exporter = null;
+            _localSnapshot = null;
         }
 
         public override void OnClientConnect(ClientStructure client)

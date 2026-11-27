@@ -13,6 +13,8 @@ namespace LmpServerTelemetry.Tests
     {
         private static readonly Regex LabelClause = new Regex(@"\b(by|without)\s*\([^)]*\)", RegexOptions.Compiled);
         private static readonly Regex LmpSeries = new Regex(@"\blmp_[a-z0-9_]+", RegexOptions.Compiled);
+        private static readonly Regex LabelList = new Regex(@"by:\s*\[[^\]]*\]", RegexOptions.Compiled);
+        private static readonly Regex LocalMetricName = new Regex("\"(lmp\\.[a-z0-9_.]+)\"", RegexOptions.Compiled);
 
         private Meter _meter = null!;
         private MeasurementCollector _collector = null!;
@@ -46,6 +48,20 @@ namespace LmpServerTelemetry.Tests
         public void EveryAlertRuleMetric_IsProducedByThePlugin()
         {
             AssertAllSeriesExist("lmp-alert-rules.json");
+        }
+
+        [TestMethod]
+        public void EveryLocalDashboardMetric_IsProducedByThePlugin()
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "local-dashboard", "lmp-local-dashboard.html");
+            var html = LabelList.Replace(File.ReadAllText(path), string.Empty);
+            var used = LocalMetricName.Matches(html).Select(match => match.Groups[1].Value).ToHashSet();
+            var available = _collector.Instruments.Select(instrument => instrument.Name).ToHashSet();
+
+            Assert.IsTrue(used.Count > 0, "The local dashboard references no lmp. metrics, so the check proves nothing.");
+
+            var missing = used.Where(name => !available.Contains(name)).OrderBy(name => name).ToList();
+            Assert.AreEqual(0, missing.Count, $"The local dashboard uses metrics the plugin does not produce: {string.Join(", ", missing)}");
         }
 
         [TestMethod]

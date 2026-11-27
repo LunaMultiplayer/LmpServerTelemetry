@@ -86,5 +86,58 @@ namespace LmpServerTelemetry.Tests
 
             Assert.IsFalse(options.SafeOtlpEndpoint!.Contains("a-secret-token"));
         }
+
+        [TestMethod]
+        public void LocalDashboard_IsDisabledWhenThePortIsNotSet()
+        {
+            var options = FromVariables();
+
+            Assert.IsNull(options.LocalDashboardPort);
+            Assert.IsFalse(options.LocalDashboardPortInvalid);
+        }
+
+        [TestMethod]
+        [DataRow("9464", 9464)]
+        [DataRow(" 9464 ", 9464)]
+        [DataRow("1024", 1024)]
+        [DataRow("65535", 65535)]
+        public void LocalDashboard_UsesAPortFromTheValidRange(string value, int expected)
+        {
+            var options = FromVariables((TelemetryOptions.LocalDashboardPortVariable, value));
+
+            Assert.AreEqual(expected, options.LocalDashboardPort);
+            Assert.IsFalse(options.LocalDashboardPortInvalid);
+        }
+
+        [TestMethod]
+        [DataRow("0")]
+        [DataRow("80")]
+        [DataRow("1023")]
+        [DataRow("65536")]
+        [DataRow("-1")]
+        [DataRow("9464abc")]
+        [DataRow("nine")]
+        public void LocalDashboard_IsDisabledAndReportedForAnUnusablePort(string value)
+        {
+            var options = FromVariables((TelemetryOptions.LocalDashboardPortVariable, value));
+
+            Assert.IsNull(options.LocalDashboardPort);
+            Assert.IsTrue(options.LocalDashboardPortInvalid);
+        }
+
+        [TestMethod]
+        public void LocalDashboard_BlankValueIsTreatedAsNotSet()
+        {
+            var options = FromVariables((TelemetryOptions.LocalDashboardPortVariable, "   "));
+
+            Assert.IsNull(options.LocalDashboardPort);
+            Assert.IsFalse(options.LocalDashboardPortInvalid);
+        }
+
+        [TestMethod]
+        public void LocalDashboardPort_IsAllowedInTheSettingsFile()
+        {
+            Assert.IsTrue(TelemetryOptions.SettingNames.Contains(TelemetryOptions.LocalDashboardPortVariable));
+        }
     }
 }

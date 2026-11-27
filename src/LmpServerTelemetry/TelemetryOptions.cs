@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace LmpServerTelemetry
 {
     /// <summary>
@@ -12,6 +14,7 @@ namespace LmpServerTelemetry
         public const string OtlpProtocolVariable = "OTEL_EXPORTER_OTLP_PROTOCOL";
         public const string MetricExportIntervalVariable = "OTEL_METRIC_EXPORT_INTERVAL";
         public const string IncludePlayerNamesVariable = "LMP_TELEMETRY_PLAYER_NAMES";
+        public const string LocalDashboardPortVariable = "LMP_TELEMETRY_LOCAL_PORT";
 
         /// <summary>
         ///     Every variable the plugin or the OpenTelemetry SDK reads for it.
@@ -23,7 +26,8 @@ namespace LmpServerTelemetry
             OtlpHeadersVariable,
             OtlpProtocolVariable,
             MetricExportIntervalVariable,
-            IncludePlayerNamesVariable
+            IncludePlayerNamesVariable,
+            LocalDashboardPortVariable
         };
 
 
@@ -53,10 +57,23 @@ namespace LmpServerTelemetry
         /// </summary>
         public bool IncludePlayerNames { get; }
 
-        public TelemetryOptions(string? otlpEndpoint, bool includePlayerNames)
+        /// <summary>
+        ///     Loopback port for the local dashboard, or null when it is disabled or the value is not a usable port.
+        ///     Only 127.0.0.1 is served, so this never listens on the network.
+        /// </summary>
+        public int? LocalDashboardPort { get; }
+
+        /// <summary>
+        ///     True when the port variable is set but is not a number from 1024 to 65535, so the plugin can report it.
+        /// </summary>
+        public bool LocalDashboardPortInvalid { get; }
+
+        public TelemetryOptions(string? otlpEndpoint, bool includePlayerNames, string? localDashboardPort = null)
         {
             OtlpEndpoint = string.IsNullOrWhiteSpace(otlpEndpoint) ? null : otlpEndpoint.Trim();
             IncludePlayerNames = includePlayerNames;
+            LocalDashboardPort = ParsePort(localDashboardPort);
+            LocalDashboardPortInvalid = !string.IsNullOrWhiteSpace(localDashboardPort) && LocalDashboardPort == null;
         }
 
         public static TelemetryOptions FromEnvironment()
@@ -68,13 +85,25 @@ namespace LmpServerTelemetry
         {
             return new TelemetryOptions(
                 getVariable(OtlpEndpointVariable),
-                IsEnabled(getVariable(IncludePlayerNamesVariable)));
+                IsEnabled(getVariable(IncludePlayerNamesVariable)),
+                getVariable(LocalDashboardPortVariable));
         }
 
         private static bool IsEnabled(string? value)
         {
             return string.Equals(value?.Trim(), "true", StringComparison.OrdinalIgnoreCase)
                    || value?.Trim() == "1";
+        }
+
+        private static int? ParsePort(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return null;
+
+            return int.TryParse(value.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var port)
+                   && port >= 1024 && port <= 65535
+                ? port
+                : null;
         }
     }
 }

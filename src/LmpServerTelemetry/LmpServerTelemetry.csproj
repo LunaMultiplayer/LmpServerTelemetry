@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <None Include="../../LmpServerTelemetry.env.example" Link="LmpServerTelemetry.env.example" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../local-dashboard/lmp-local-dashboard.html" Link="lmp-local-dashboard.html" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!--

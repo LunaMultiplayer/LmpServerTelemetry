@@ -13,20 +13,30 @@ namespace LmpServerTelemetry
     /// </summary>
     internal sealed class TelemetryExporter : IDisposable
     {
+        /// <summary>
+        ///     How often the local dashboard snapshot is refreshed. Separate from the OTLP interval so the page stays current.
+        /// </summary>
+        private const int LocalRefreshMilliseconds = 5000;
+
         private readonly MeterProvider _meterProvider;
         private readonly TracerProvider _tracerProvider;
 
-        public TelemetryExporter(string serverName)
+        public TelemetryExporter(string serverName, LocalSnapshotExporter? localSnapshot = null)
         {
             Action<ResourceBuilder> configureResource = resource => resource
                 .AddService(TelemetryNames.ServiceName)
                 .AddAttributes(new Dictionary<string, object> { ["lmp.server.name"] = serverName });
 
-            _meterProvider = Sdk.CreateMeterProviderBuilder()
+            var meterBuilder = Sdk.CreateMeterProviderBuilder()
                 .ConfigureResource(configureResource)
                 .AddMeter(TelemetryNames.MeterName)
                 .AddRuntimeInstrumentation()
-                .AddProcessInstrumentation()
+                .AddProcessInstrumentation();
+
+            if (localSnapshot != null)
+                meterBuilder.AddReader(new PeriodicExportingMetricReader(localSnapshot, LocalRefreshMilliseconds));
+
+            _meterProvider = meterBuilder
                 .AddOtlpExporter((exporterOptions, _) => exporterOptions.Protocol = OtlpExportProtocol.HttpProtobuf)
                 .Build();
 

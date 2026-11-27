@@ -31,7 +31,7 @@ Every series carries `service_name="LunaMultiplayer.Server"` and the server's na
 ## Install
 
 1. Build the plugin (see below) or download the `LmpServerTelemetry-plugin` artifact from a CI run.
-2. Copy **every DLL** from the output folder into the server's `Plugins` folder.
+2. Copy **every DLL** from the output folder into the server's `Plugins` folder. The local dashboard page (`lmp-local-dashboard.html`) is not a plugin file, so it can go anywhere.
 3. Set the endpoint and token with environment variables, or with a `Config/LmpServerTelemetry.env` file (see [Configuration](#configuration)). Use the file when you cannot set environment variables, as on many hosted servers.
 4. Start the server. The console should show lines starting with `[LmpServerTelemetry]` that name the endpoint being used.
 
@@ -48,6 +48,7 @@ Settings are read once, when the server starts. Each one can come from an enviro
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | Optional. The plugin always uses HTTP/protobuf, so only `http/protobuf` makes sense here. |
 | `OTEL_METRIC_EXPORT_INTERVAL` | Milliseconds between metric exports. The OpenTelemetry default is 60000. |
 | `LMP_TELEMETRY_PLAYER_NAMES` | Set to `true` or `1` to add player names to session spans. Off by default because player names are personal data. |
+| `LMP_TELEMETRY_LOCAL_PORT` | Optional. A port from 1024 to 65535 for the [local dashboard](#local-dashboard). Off when unset. |
 
 Leave `OTEL_SERVICE_NAME` unset: the plugin sets the service name to `LunaMultiplayer.Server`, and the dashboard and alert rules filter on it.
 
@@ -213,7 +214,26 @@ The `grafana` folder contains exports you can import.
 
 The alert rules cover: server stopped reporting, send queue backed up, client latency high, and long GC pauses. They only change state in Grafana until you route them to a contact point.
 
-The tests check that every metric used by these two files is produced by the plugin, so a renamed metric fails the build instead of leaving a panel empty.
+The tests check that every metric used by these two files and by the local dashboard page is produced by the plugin, so a renamed metric fails the build instead of leaving a panel empty.
+
+## Local dashboard
+
+For a view that doesn't use Grafana Cloud, the plugin can serve its current values on the computer the server runs on. The page is a single HTML file with the same four rows as the Grafana dashboard.
+
+1. Set the port and start the server from the same window, for example `$env:LMP_TELEMETRY_LOCAL_PORT = "9464"`. The console then shows `Local dashboard data at http://127.0.0.1:9464/api/metrics`.
+2. Open `lmp-local-dashboard.html` (in the `publish` folder or in `local-dashboard`) in a browser on that computer. It needs no internet connection and no separate server.
+3. If you used a different port, change the **Data endpoint** field at the top of the page. The browser remembers it.
+
+Counters are plotted as rates, or as changes over the last five minutes, and session durations use the last hour of sessions. Charts keep about an hour of readings while the page is open, so a reload starts the history again. The page is tested in headless Edge.
+
+The endpoint is for this computer only:
+
+- It listens on `127.0.0.1` alone, so other computers on the network cannot read it.
+- It answers only when the `Host` header is `127.0.0.1` or `localhost`, which stops web pages from reading it through DNS tricks.
+- It sends a CORS header only to a page opened from disk. Other websites get no access.
+- Other programs on the same computer can still read it. The data has no tokens, but it includes player counts and versions, so don't share it.
+
+It is off unless the port is set, and it does not work from a remote host such as Styx Networks.
 
 ## Build
 

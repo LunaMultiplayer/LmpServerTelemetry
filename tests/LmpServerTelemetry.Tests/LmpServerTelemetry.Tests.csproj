@@ -39,6 +39,7 @@
 
   <ItemGroup>
     <None Include="../../grafana/*.json" Link="grafana/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../local-dashboard/lmp-local-dashboard.html" Link="local-dashboard/lmp-local-dashboard.html" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
