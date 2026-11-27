@@ -1,0 +1,90 @@
+namespace LmpServerTelemetry.Tests
+{
+    [TestClass]
+    public class TelemetryOptionsTests
+    {
+        private static TelemetryOptions FromVariables(params (string Name, string Value)[] variables)
+        {
+            var lookup = variables.ToDictionary(variable => variable.Name, variable => variable.Value);
+            return TelemetryOptions.FromVariables(name => lookup.TryGetValue(name, out var value) ? value : null);
+        }
+
+        [TestMethod]
+        public void NoVariables_UsesDefaults()
+        {
+            var options = FromVariables();
+
+            Assert.IsNull(options.OtlpEndpoint);
+            Assert.IsNull(options.SafeOtlpEndpoint);
+            Assert.IsFalse(options.IncludePlayerNames);
+        }
+
+        [TestMethod]
+        [DataRow("")]
+        [DataRow("   ")]
+        public void BlankEndpoint_IsTreatedAsNotSet(string endpoint)
+        {
+            var options = FromVariables((TelemetryOptions.OtlpEndpointVariable, endpoint));
+
+            Assert.IsNull(options.OtlpEndpoint);
+        }
+
+        [TestMethod]
+        public void Endpoint_IsReadFromTheStandardVariableAndTrimmed()
+        {
+            var options = FromVariables((TelemetryOptions.OtlpEndpointVariable, "  https://otlp.example.com/otlp  "));
+
+            Assert.AreEqual("https://otlp.example.com/otlp", options.OtlpEndpoint);
+        }
+
+        [TestMethod]
+        [DataRow("true")]
+        [DataRow("TRUE")]
+        [DataRow("True")]
+        [DataRow("1")]
+        [DataRow(" true ")]
+        public void PlayerNames_AreEnabledByTrueOrOne(string value)
+        {
+            var options = FromVariables((TelemetryOptions.IncludePlayerNamesVariable, value));
+
+            Assert.IsTrue(options.IncludePlayerNames);
+        }
+
+        [TestMethod]
+        [DataRow("false")]
+        [DataRow("0")]
+        [DataRow("yes")]
+        [DataRow("")]
+        [DataRow("enabled")]
+        public void PlayerNames_StayDisabledForAnythingElse(string value)
+        {
+            var options = FromVariables((TelemetryOptions.IncludePlayerNamesVariable, value));
+
+            Assert.IsFalse(options.IncludePlayerNames);
+        }
+
+        [TestMethod]
+        public void SafeEndpoint_RemovesEmbeddedCredentials()
+        {
+            var options = FromVariables((TelemetryOptions.OtlpEndpointVariable, "https://user:secret@otlp.example.com:4318/otlp"));
+
+            Assert.AreEqual("https://otlp.example.com:4318/otlp", options.SafeOtlpEndpoint);
+        }
+
+        [TestMethod]
+        public void SafeEndpoint_KeepsSchemeHostAndPath()
+        {
+            var options = FromVariables((TelemetryOptions.OtlpEndpointVariable, "https://otlp-gateway-prod-us-east-2.grafana.net/otlp"));
+
+            Assert.AreEqual("https://otlp-gateway-prod-us-east-2.grafana.net/otlp", options.SafeOtlpEndpoint);
+        }
+
+        [TestMethod]
+        public void SafeEndpoint_NeverEchoesAnUnparseableValue()
+        {
+            var options = FromVariables((TelemetryOptions.OtlpEndpointVariable, "not a url with a-secret-token"));
+
+            Assert.IsFalse(options.SafeOtlpEndpoint!.Contains("a-secret-token"));
+        }
+    }
+}

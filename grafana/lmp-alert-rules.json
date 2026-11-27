@@ -1,0 +1,169 @@
+{
+  "apiVersion": 1,
+  "groups": [
+    {
+      "orgId": 1,
+      "name": "LunaMultiplayer Server",
+      "folder": "LunaMultiplayer",
+      "interval": "1m",
+      "rules": [
+        {
+          "uid": "lmp-server-stopped-reporting",
+          "title": "LMP server stopped reporting",
+          "condition": "B",
+          "for": "2m",
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "isPaused": false,
+          "labels": { "app": "lunamultiplayer", "severity": "critical" },
+          "annotations": {
+            "summary": "No LunaMultiplayer server metrics received for 5 minutes",
+            "description": "lmp_server_uptime_seconds has been absent for at least 5 minutes. The server, the telemetry plugin, or the OTLP connection is down."
+          },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "grafanacloud-prom",
+              "relativeTimeRange": { "from": 600, "to": 0 },
+              "model": {
+                "refId": "A",
+                "expr": "absent_over_time(lmp_server_uptime_seconds{job=\"LunaMultiplayer.Server\"}[5m])",
+                "instant": true,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "relativeTimeRange": { "from": 0, "to": 0 },
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [ { "evaluator": { "type": "gt", "params": [ 0 ] } } ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "lmp-send-queue-backed-up",
+          "title": "LMP send queue backed up",
+          "condition": "B",
+          "for": "5m",
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "isPaused": false,
+          "labels": { "app": "lunamultiplayer", "severity": "warning" },
+          "annotations": {
+            "summary": "A client's outbound message queue has stayed above 256 for 5 minutes",
+            "description": "The server sends up to 128 messages per batch per client. A queue that stays above 256 means at least one client cannot keep up, or the server is falling behind."
+          },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "grafanacloud-prom",
+              "relativeTimeRange": { "from": 600, "to": 0 },
+              "model": {
+                "refId": "A",
+                "expr": "max(lmp_send_queue_depth_max)",
+                "instant": true,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "relativeTimeRange": { "from": 0, "to": 0 },
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [ { "evaluator": { "type": "gt", "params": [ 256 ] } } ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "lmp-client-latency-high",
+          "title": "LMP client latency high",
+          "condition": "B",
+          "for": "5m",
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "isPaused": false,
+          "labels": { "app": "lunamultiplayer", "severity": "warning" },
+          "annotations": {
+            "summary": "A client's round-trip time has stayed above 500 ms for 5 minutes",
+            "description": "The highest round-trip time among connected clients is above 500 ms. This can be one player's connection or a server-side problem; check the average round-trip time to tell which."
+          },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "grafanacloud-prom",
+              "relativeTimeRange": { "from": 600, "to": 0 },
+              "model": {
+                "refId": "A",
+                "expr": "max(lmp_client_rtt_max_milliseconds)",
+                "instant": true,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "relativeTimeRange": { "from": 0, "to": 0 },
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [ { "evaluator": { "type": "gt", "params": [ 500 ] } } ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "lmp-long-gc-pauses",
+          "title": "LMP long GC pauses",
+          "condition": "B",
+          "for": "10m",
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "isPaused": false,
+          "labels": { "app": "lunamultiplayer", "severity": "warning" },
+          "annotations": {
+            "summary": "The server has spent over 5% of its time paused in garbage collection for 10 minutes",
+            "description": "Sustained GC pauses stall the server and show up as lag for players. Check the Memory and GC heap panels for growth that suggests a leak or memory pressure."
+          },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "grafanacloud-prom",
+              "relativeTimeRange": { "from": 900, "to": 0 },
+              "model": {
+                "refId": "A",
+                "expr": "sum(rate(dotnet_gc_pause_time_seconds_total[5m]))",
+                "instant": true,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "relativeTimeRange": { "from": 0, "to": 0 },
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [ { "evaluator": { "type": "gt", "params": [ 0.05 ] } } ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

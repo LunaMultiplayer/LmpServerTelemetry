@@ -1,0 +1,12 @@
+<Project>
+
+  <PropertyGroup>
+    <LmpRepoDir Condition="'$(LmpRepoDir)' == ''">$(MSBuildThisFileDirectory)../LunaMultiplayer</LmpRepoDir>
+    <LmpRepoRoot>$([MSBuild]::EnsureTrailingSlash('$(LmpRepoDir)'))</LmpRepoRoot>
+    <LmpBuildConfiguration Condition="'$(LmpBuildConfiguration)' == ''">Release</LmpBuildConfiguration>
+    <LmpServerOutputDir>$(LmpRepoRoot)Server/bin/$(LmpBuildConfiguration)/net10.0/</LmpServerOutputDir>
+    <LmpCommonOutputDir>$(LmpRepoRoot)LmpCommon/bin/$(LmpBuildConfiguration)/net10.0/</LmpCommonOutputDir>
+    <LidgrenOutputDir>$(LmpRepoRoot)Lidgren.Core/bin/$(LmpBuildConfiguration)/net10.0/</LidgrenOutputDir>
+  </PropertyGroup>
+
+</Project>

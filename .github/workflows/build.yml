@@ -1,0 +1,65 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      lmp_ref:
+        description: LunaMultiplayer branch, tag or commit to build against
+        required: false
+        default: master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LMP_REPOSITORY: LunaMultiplayer/LunaMultiplayer
+  LMP_DEFAULT_REF: master
+  LMP_DIR: ${{ github.workspace }}/lunamultiplayer
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout plugin
+        uses: actions/checkout@v4
+        with:
+          path: plugin
+
+      - name: Checkout LunaMultiplayer
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.LMP_REPOSITORY }}
+          ref: ${{ inputs.lmp_ref || env.LMP_DEFAULT_REF }}
+          path: lunamultiplayer
+
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build LunaMultiplayer server
+        run: dotnet build lunamultiplayer/Server/Server.csproj -c Release
+
+      - name: Build plugin
+        run: dotnet build plugin/LmpServerTelemetry.sln -c Release -p:LmpRepoDir=${{ env.LMP_DIR }}
+
+      - name: Test
+        run: dotnet test plugin/LmpServerTelemetry.sln -c Release --no-build -p:LmpRepoDir=${{ env.LMP_DIR }} --verbosity minimal
+
+      - name: Publish plugin
+        run: dotnet publish plugin/src/LmpServerTelemetry/LmpServerTelemetry.csproj -c Release --no-build -p:LmpRepoDir=${{ env.LMP_DIR }} -o publish
+
+      - name: Upload plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: LmpServerTelemetry-plugin
+          path: publish
+          if-no-files-found: error

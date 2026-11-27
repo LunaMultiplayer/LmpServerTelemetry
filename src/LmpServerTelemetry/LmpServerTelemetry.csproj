@@ -1,0 +1,64 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>LmpServerTelemetry</RootNamespace>
+    <AssemblyName>LmpServerTelemetry</AssemblyName>
+    <SelfContained>false</SelfContained>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="LmpServerTelemetry.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../../LmpServerTelemetry.env.example" Link="LmpServerTelemetry.env.example" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!--
+    TODO: OpenTelemetry is pinned to 1.15.x on purpose.
+    - 1.21.0 pulls System.Diagnostics.DiagnosticSource 11.0.0, which cannot load next to the net10 runtime
+      the LMP server runs on. The plugin then fails with a FileLoadException and the server aborts startup.
+    - 1.15.0 raises NU1902 advisories (GHSA-g94r-2vxg-569j, GHSA-4625-4j76-fww9, GHSA-mr8r-92fq-pj8p,
+      GHSA-q834-8qmm-v933). They are left visible so they are not forgotten.
+    - OpenTelemetry.Instrumentation.Process is still a beta package.
+    Next steps: check whether a release between 1.15.0 and 1.21.0 clears the advisories and still loads,
+    and move to current OpenTelemetry once the LMP server targets a runtime that ships DiagnosticSource 11.
+    Verify any bump by starting a real server with the plugin, not only by building.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />
+    <PackageReference Include="OpenTelemetry" Version="1.15.0" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.15.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Process" Version="1.15.0-beta.1" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="1.15.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Server">
+      <HintPath>$(LmpServerOutputDir)Server.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="LmpCommon">
+      <HintPath>$(LmpCommonOutputDir)LmpCommon.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="LunaConfigNode">
+      <HintPath>$(LmpServerOutputDir)LunaConfigNode.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Lidgren.Core">
+      <HintPath>$(LidgrenOutputDir)Lidgren.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="CheckLmpServerBuild" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(LmpServerOutputDir)Server.dll')"
+           Text="Server.dll was not found at '$(LmpServerOutputDir)'. Build the LunaMultiplayer Server in '$(LmpBuildConfiguration)' first, or pass -p:LmpRepoDir=&lt;path to the LunaMultiplayer repo&gt; and -p:LmpBuildConfiguration=&lt;configuration&gt;." />
+  </Target>
+
+</Project>
