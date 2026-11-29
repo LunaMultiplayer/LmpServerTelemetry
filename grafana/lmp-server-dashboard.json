@@ -1525,7 +1525,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "sum by (lmp_version, ksp_version) (lmp_players_by_version)",
+          "expr": "sum by (lmp_version, ksp_version) (lmp_players_by_version) > 0",
           "format": "table",
           "instant": true,
           "range": false,
@@ -1632,7 +1632,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "sum by (lmp_subspace) (lmp_players_by_subspace)",
+          "expr": "sum by (lmp_subspace) (lmp_players_by_subspace) > 0",
           "format": "table",
           "instant": true,
           "range": false,

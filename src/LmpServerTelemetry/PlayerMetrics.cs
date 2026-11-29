@@ -10,13 +10,15 @@ namespace LmpServerTelemetry
     internal sealed class PlayerMetrics
     {
         private readonly PeakTracker _peakPlayers = new PeakTracker();
+        private readonly ZeroFilledGroups _versions = new ZeroFilledGroups();
+        private readonly ZeroFilledGroups _subspaces = new ZeroFilledGroups();
 
         public PlayerMetrics(Meter meter)
         {
             meter.CreateObservableGauge("lmp.clients.connected", () => ServerContext.Clients.Count, description: "Open connections, including clients still in the handshake.");
             meter.CreateObservableGauge("lmp.players.peak", () => _peakPlayers.Peak, description: "Most players connected at once since the server started.");
-            meter.CreateObservableGauge<int>("lmp.players.by_version", () => PlayerBreakdown.ByVersion(AuthenticatedPlayers()), description: "Players grouped by LMP and KSP version.");
-            meter.CreateObservableGauge<int>("lmp.players.by_subspace", () => PlayerBreakdown.BySubspace(AuthenticatedPlayers()), description: "Players grouped by warp subspace.");
+            meter.CreateObservableGauge<int>("lmp.players.by_version", () => _versions.Apply(PlayerBreakdown.ByVersion(AuthenticatedPlayers())), description: "Players grouped by LMP and KSP version.");
+            meter.CreateObservableGauge<int>("lmp.players.by_subspace", () => _subspaces.Apply(PlayerBreakdown.BySubspace(AuthenticatedPlayers())), description: "Players grouped by warp subspace.");
         }
 
         public void RecordPlayerCount()

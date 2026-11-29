@@ -442,7 +442,8 @@
   }
 
   function renderTablePanel(panel, style) {
-    var groups = collect(state.index, panel.metric, "sum", panel.by);
+    // The plugin keeps reporting 0 for groups that emptied out; only groups with players are shown.
+    var groups = new Map(Array.from(collect(state.index, panel.metric, "sum", panel.by).entries()).filter(function (entry) { return entry[1] > 0; }));
     if (groups.size === 0) return panelHtml(panel, style, '<div class="empty">No players</div>');
 
     var head = panel.columns.map(function (c, i) {
